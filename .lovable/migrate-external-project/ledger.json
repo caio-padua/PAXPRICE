@@ -1,5 +1,24 @@
 {
   "source": "code-archive",
+  "revision": {
+    "source": "paxprice-projeto_v2_1.zip",
+    "status": "verified",
+    "scope": "Orientações visuais PAX, PDF Livre, aceite em memória e documentação ampliada; manter simulações locais e nenhuma integração ativa.",
+    "verification": {
+      "tests_passed": 25,
+      "viewports": [
+        "1440x1000",
+        "842x678",
+        "390x844"
+      ],
+      "free_pdf": "downloaded and readable before consent",
+      "consent": "purpose/version/timestamp in memory; reset after replacement",
+      "logo": "complete lettering, transparent background, updated favicon",
+      "references": "both documents downloaded",
+      "external_requests": 0,
+      "runtime_errors": 0
+    }
+  },
   "capabilities": [
     {
       "capability": "code",
@@ -101,7 +120,7 @@
     }
   ],
   "verification": {
-    "tests_passed": 21,
+    "tests_passed": 25,
     "desktop_mobile_flows": [
       "code quotation",
       "consent",

@@ -54,7 +54,9 @@ describe("comparação neutra", () => {
 
   it("ordena por preço total, prazo e ID sem privilégio PARLAB", async () => {
     const quotes = await api.quotes.demonstrar({ consentAccepted: true, quantidade: 4, ordenarPor: "preco" });
-    expect(quoteTotal(quotes[0]!)).toBe(79.5);
+    const first = quotes[0];
+    if (!first) throw new Error("Missing quote");
+    expect(quoteTotal(first)).toBe(79.5);
     expect(quotes[0]?.farmacia).toBe("Norte Fórmulas");
     expect(quotes[0]?.prazoDias).toBe(4);
     expect(quotes.findIndex(item => item.parlab)).toBeGreaterThan(0);
@@ -99,7 +101,8 @@ describe("checkout e recibo locais", () => {
   async function select() {
     const prescription = await api.quotes.preparar({ codigo: RX_CODE });
     const quotes = await api.quotes.demonstrar({ consentAccepted: true, quantidade: 4, ordenarPor: "preco" });
-    const quote = quotes[0]!;
+    const quote = quotes[0];
+    if (!quote) throw new Error("Missing quote");
     api.quotes.selecionar(quote, prescription.id, 4);
     return { prescription, quote };
   }
@@ -132,14 +135,58 @@ describe("checkout e recibo locais", () => {
 describe("B2B e isolamento", () => {
   it("valida lance e mantém participante sem licença verificada", async () => {
     const [opportunity] = await api.pharmacy.oportunidades();
-    const bid = await api.pharmacy.enviarLance({ opportunityId: opportunity!.id, preco: 75, frete: 4.5, prazoDias: 2 });
+    if (!opportunity) throw new Error("Missing opportunity");
+    const bid = await api.pharmacy.enviarLance({ opportunityId: opportunity.id, preco: 75, frete: 4.5, prazoDias: 2 });
     expect(bid.alvara).toContain("não verificada");
     expect(bid.preco + bid.frete).toBe(79.5);
-    await expect(api.pharmacy.enviarLance({ opportunityId: opportunity!.id, preco: 0, frete: 0, prazoDias: 2 })).rejects.toThrow("válidos");
+    await expect(api.pharmacy.enviarLance({ opportunityId: opportunity.id, preco: 0, frete: 0, prazoDias: 2 })).rejects.toThrow("válidos");
   });
 
   it("mantém handoff sem query, token ou dado clínico", () => {
     expect(safeHandoffUrl("https://paxprice.com.br/cotacao?cpf=000#token=1")).toBe("https://paxprice.com.br/cotacao");
     expect(() => safeHandoffUrl("https://paxlab.com.br/cotacao")).toThrow("não permitido");
+  });
+});
+
+
+describe("v2.1 direct quotation", () => {
+  it("records anonymous quotation purpose, version and timestamp only in memory", async () => {
+    const prescription = await api.quotes.preparar({ codigo: "RX-9042-PAX" });
+    expect(api.quotes.consentimento()).toBeNull();
+    const consent = api.quotes.autorizar(prescription.id, true);
+    expect(consent?.finalidade).toBe("cotacao_anonima_demonstrativa");
+    expect(consent?.versao).toBe("cotacao-anonima-v1");
+    expect(Number.isFinite(Date.parse(consent?.autorizadoEm ?? ""))).toBe(true);
+    expect(window.localStorage.length).toBe(0);
+    resetDemoServices();
+    expect(api.quotes.consentimento()).toBeNull();
+  });
+
+  it("clears consent and offer selection when replacing a prescription", async () => {
+    const prescription = await api.quotes.preparar({ codigo: "RX-9042-PAX" });
+    api.quotes.autorizar(prescription.id, true);
+    const [quote] = await api.quotes.demonstrar({ consentAccepted: true, quantidade: 1, ordenarPor: "preco" });
+    if (!quote) throw new Error("Missing quote");
+    api.quotes.selecionar(quote, prescription.id, 1);
+    await api.quotes.preparar({ file: new File([SYNTHETIC_PDF], "sample.pdf", { type: "application/pdf" }) });
+    expect(api.quotes.consentimento()).toBeNull();
+    expect(api.quotes.selecionada()).toBeNull();
+  });
+
+  it("provides the same free PDF before consent without requiring an account or vault", async () => {
+    await api.quotes.preparar({ codigo: "RX-9042-PAX" });
+    const file = await api.quotes.baixarPdfLivre();
+    expect(decodeURIComponent(file.dataUrl.split(",")[1] ?? "")).toBe(SYNTHETIC_PDF);
+    expect(await api.auth.getSession()).toBeNull();
+    expect(await api.vault.list()).toEqual([]);
+    expect(api.quotes.consentimento()).toBeNull();
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("preserves the original uploaded sample in the free download", async () => {
+    await api.quotes.preparar({ file: new File([SYNTHETIC_PDF], "sample.pdf", { type: "application/pdf" }) });
+    const file = await api.quotes.baixarPdfLivre();
+    expect(atob(file.dataUrl.split(",")[1] ?? "")).toBe(SYNTHETIC_PDF);
+    expect(file.filename).toBe("paxprice-amostra.pdf");
   });
 });

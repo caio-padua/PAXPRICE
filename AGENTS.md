@@ -37,3 +37,5 @@ use the editor.
 - Centralize colors, textures, and bevels in `src/styles/theme-tokens.css` and layout in `src/styles.css` so imported pages share one visual system.
 - Keep the existing TanStack runtime and dependency versions; only import compatible application source to retain deployment and error reporting.
 - Use the shared Button with application variants for controls and CDN asset pointers for supplied branding to keep presentation consistent and the repository lightweight.
+- Keep direct-quotation consent purpose, version, and timestamp and free-PDF downloads on the local quote service so direct entry and optional vault preserve the same privacy boundary.
+- Preserve family reference documents separately from application features; sibling brands and future integrations are documentation, not active services.

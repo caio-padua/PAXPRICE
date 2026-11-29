@@ -3,3 +3,10 @@
 - [x] Conferir o projeto e preservar as páginas e regras locais.
 - [x] Aplicar o logo e o ícone do site.
 - [x] Verificar testes, comparação, acesso, cofre, propostas e recibo em computador e celular.
+
+## Ajustes da versão 2.1
+
+- [x] Remover o fundo preto do logo e aprimorar a navegação e os painéis conforme o padrão PAX.
+- [x] Oferecer PDF Livre na comparação e registrar finalidade, versão e data do aceite somente em memória.
+- [x] Ampliar Arquitetura com a documentação da família PAX, sem criar outras lojas ou integrações.
+- [x] Verificar regras, downloads, fluxo completo e apresentação no computador, tablet e celular.

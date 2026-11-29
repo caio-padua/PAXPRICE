@@ -30,8 +30,8 @@
   --shadow-bevel-inset: inset 3px 3px 7px oklch(0.17337 0.02439 210.000 / 0.55), inset -1px -1px 2px var(--brand-highlight);
   --pax-pinstripe-pattern: repeating-linear-gradient(170deg, transparent 0 9px, var(--brand-pinstripe) 9px 10.5px, transparent 10.5px 13px, var(--brand-pinstripe-secondary) 13px 13.5px, transparent 13.5px 22px);
   --surface-detail-1: oklch(0.85308 0.06780 63.788 / 0.52);
-  --surface-detail-2: oklch(0.36676 0.04710 205.845 / 0.98);
-  --surface-detail-3: oklch(0.28785 0.03818 209.147 / 0.98);
+  --surface-detail-2: oklch(0.36676 0.04710 205.845);
+  --surface-detail-3: oklch(0.28785 0.03818 209.147);
   --surface-detail-4: oklch(0.17816 0.02380 210.355 / 0.24);
   --surface-detail-5: oklch(0.85308 0.06780 63.788 / 0.12);
   --surface-detail-6: oklch(0.22251 0.02922 206.838 / 0.32);

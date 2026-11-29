@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileSearch, Info, Scale, ShieldCheck } from "lucide-react";
+import { Download, FileSearch, Info, Scale, ShieldCheck } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { PrescriptionSummary } from "@/components/PrescriptionSummary";
 import { SyntheticFilePicker } from "@/components/SyntheticFilePicker";
 import { OfferCard } from "@/components/OfferCard";
-import { api, type Prescription, type Quote } from "@/services/api";
+import { api, type ConsentRecord, type Prescription, type Quote } from "@/services/api";
+import { downloadPrescriptionFile } from "@/lib/demo";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/cotacao")({
@@ -19,13 +20,14 @@ function QuotePage() {
   const [code, setCode] = useState("");
   const [document, setDocument] = useState<Prescription | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [consent, setConsent] = useState<ConsentRecord | null>(null);
   const [quantity, setQuantity] = useState(4);
   const [order, setOrder] = useState<"preco" | "prazo">("preco");
   const [offers, setOffers] = useState<Quote[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { setDocument(api.quotes.preparada()); }, []);
+  useEffect(() => { const next = api.quotes.preparada(); setDocument(next); if (next) api.quotes.autorizar(next.id, false); }, []);
 
   async function run(action: () => Promise<void>) {
     setBusy(true); setError("");
@@ -36,7 +38,7 @@ function QuotePage() {
   function prepare(input: { codigo: string } | { file: File }) {
     void run(async () => {
       const next = await api.quotes.preparar(input);
-      setDocument(next); setAccepted(false); setOffers(null); setCode("");
+      setDocument(next); setAccepted(false); setConsent(null); setOffers(null); setCode("");
     });
   }
 
@@ -67,13 +69,14 @@ function QuotePage() {
             <Button variant="pax" size="pax" className="button button-primary" disabled={busy || !code.trim()}><FileSearch size={16} />Localizar fórmula</Button>
           </form>
           <SyntheticFilePicker busy={busy} onSelect={file => prepare({ file })} />
-          {document && <PrescriptionSummary prescription={document} />}
+          {document && <><PrescriptionSummary prescription={document} /><div className="button-row vault-actions"><Button variant="pax" size="pax" className="button button-secondary" onClick={() => void run(async () => { const file = await api.quotes.baixarPdfLivre(); downloadPrescriptionFile(file.dataUrl, file.filename); })}><Download size={16} />Baixar PDF Livre</Button></div></>}
         </section>
         <section className="bevel-panel">
           <span className="eyebrow">Etapa 2</span><h2>Defina a comparação</h2>
           <p className="muted">A autorização vale somente para esta experiência local e não substitui consentimento operacional.</p>
           <div className="form-stack">
-            <label className="checkbox"><input aria-label="Autorizar comparação" type="checkbox" checked={accepted} disabled={!document} onChange={event => { setAccepted(event.target.checked); setOffers(null); }} /><span>Autorizo o uso desta fórmula de exemplo para montar a comparação, sem nome ou CPF do cliente.</span></label>
+            <label className="checkbox"><input aria-label="Autorizar comparação" type="checkbox" checked={accepted} disabled={!document} onChange={event => { if (!document) return; setAccepted(event.target.checked); setConsent(api.quotes.autorizar(document.id, event.target.checked)); setOffers(null); }} /><span>Autorizo o uso desta fórmula de exemplo para cotação anônima, sem nome ou CPF. Aceite demonstrativo, sem validade jurídica.</span></label>
+            {consent && <p className="consent-record" role="status">Cotação anônima · {consent.versao}<br />Aceite local em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(consent.autorizadoEm))}</p>}
             <div className="form-grid">
               <label className="field">Quantidade de ofertas<input className="input" aria-label="Quantidade de ofertas" type="number" min={0} step={1} value={quantity} onChange={event => { setQuantity(Number(event.target.value)); setOffers(null); }} /></label>
               <label className="field">Ordenar por<select className="select" aria-label="Ordenar ofertas" value={order} onChange={event => { setOrder(event.target.value === "prazo" ? "prazo" : "preco"); setOffers(null); }}><option value="preco">Menor preço total</option><option value="prazo">Menor prazo</option></select></label>

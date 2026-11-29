@@ -42,6 +42,7 @@ export type Prescription = {
 export type ConsentRecord = {
   prescriptionId: string;
   versao: string;
+  finalidade: "cotacao_anonima_demonstrativa";
   autorizadoEm: string;
 };
 
@@ -89,6 +90,9 @@ export interface QuoteAdapterService {
   preparar(input: { codigo: string } | { file: File }): Promise<Prescription>;
   usar(prescription: Prescription): void;
   preparada(): Prescription | null;
+  autorizar(prescriptionId: string, accepted: boolean): ConsentRecord | null;
+  consentimento(): ConsentRecord | null;
+  baixarPdfLivre(): Promise<{ dataUrl: string; filename: string }>;
   listar(receitaId: string, ordenarPor: "preco" | "prazo", quantidade?: number): Promise<Quote[]>;
   demonstrar(input: {
     consentAccepted: boolean;
@@ -199,6 +203,7 @@ let memoryPrescriptions: Prescription[] = [];
 let memoryConsents: ConsentRecord[] = [];
 let selectedQuote: { quote: Quote; prescriptionId: string; quantidade: number } | null = null;
 let preparedPrescription: Prescription | null = null;
+let preparedConsent: ConsentRecord | null = null;
 let memoryBids: Quote[] = [];
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -263,7 +268,7 @@ const localVault: VaultService = {
   },
   async registrarConsentimento(prescriptionId, versao) {
     if (!(await localVault.get(prescriptionId))) throw new Error("Receita não encontrada nesta sessão.");
-    const record = { prescriptionId, versao, autorizadoEm: new Date().toISOString() };
+    const record: ConsentRecord = { prescriptionId, versao, finalidade: "cotacao_anonima_demonstrativa", autorizadoEm: new Date().toISOString() };
     memoryConsents = [record, ...memoryConsents.filter(item => item.prescriptionId !== prescriptionId)];
     return record;
   },
@@ -316,10 +321,26 @@ function assertSyntheticDelivery(delivery: DeliveryInput) {
 const localQuotes: QuoteAdapterService = {
   async preparar(input) {
     preparedPrescription = "codigo" in input ? await prescriptionFromCode(input.codigo) : await prescriptionFromFile(input.file);
+    preparedConsent = null;
+    selectedQuote = null;
     return structuredClone(preparedPrescription);
   },
-  usar(prescription) { preparedPrescription = structuredClone(prescription); },
+  usar(prescription) { preparedPrescription = structuredClone(prescription); preparedConsent = null; selectedQuote = null; },
   preparada() { return preparedPrescription ? structuredClone(preparedPrescription) : null; },
+  autorizar(prescriptionId, accepted) {
+    if (!preparedPrescription || preparedPrescription.id !== prescriptionId) throw new Error("Prepare a fórmula antes de autorizar.");
+    selectedQuote = null;
+    preparedConsent = accepted ? { prescriptionId, versao: CONSENT_VERSION, finalidade: "cotacao_anonima_demonstrativa", autorizadoEm: new Date().toISOString() } : null;
+    return preparedConsent ? structuredClone(preparedConsent) : null;
+  },
+  consentimento() { return preparedConsent ? structuredClone(preparedConsent) : null; },
+  async baixarPdfLivre() {
+    if (!preparedPrescription) throw new Error("Prepare a fórmula antes de baixar.");
+    return {
+      dataUrl: preparedPrescription.arquivo?.dataUrl ?? `data:application/pdf;charset=utf-8,${encodeURIComponent(SYNTHETIC_PDF)}`,
+      filename: preparedPrescription.arquivo?.nome ?? "paxprice-receita-exemplo.pdf",
+    };
+  },
   async listar(receitaId, ordenarPor, quantidade = 4) {
     if (!(await localVault.consentimento(receitaId))) throw new Error("Autorize a comparação antes de ver as ofertas.");
     return sortQuotes(generateQuotes(quantidade), ordenarPor);
@@ -410,4 +431,5 @@ export function resetDemoServices() {
   memoryBids = [];
   selectedQuote = null;
   preparedPrescription = null;
+  preparedConsent = null;
 }

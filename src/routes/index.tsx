@@ -50,6 +50,6 @@ function HomePage() {
         </div>
       </div>
     </section>
-    <section className="section-compact"><div className="container bevel-panel form-panel"><div className="section-heading"><div><span className="eyebrow">Para farmácias</span><h2>Receba oportunidades. Envie sua proposta.</h2></div><div><p>Fórmulas sem identificação do cliente e lances comparáveis pelo mesmo critério.</p><Link to="/farmacia" className="button button-primary">Conhecer o portal<ArrowRight size={16} /></Link></div></div><p className="muted"><Check size={15} /> Participação e licenças dependem de verificação antes da operação real.</p></div></section>
+    <section className="section-compact"><div className="container form-panel"><div className="section-heading"><div><span className="eyebrow">Para farmácias</span><h2>Receba oportunidades. Envie sua proposta.</h2></div><div><p>Fórmulas sem identificação do cliente e lances comparáveis pelo mesmo critério.</p><Link to="/farmacia" className="button button-primary">Conhecer o portal<ArrowRight size={16} /></Link></div></div><p className="muted"><Check size={15} /> Participação e licenças dependem de verificação antes da operação real.</p></div></section>
   </>;
 }
