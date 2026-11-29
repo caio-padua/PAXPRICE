@@ -1,0 +1,122 @@
+{
+  "source": "code-archive",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "ZIP frontend com nove páginas",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "schema",
+      "source": "Nenhum banco detectado; adaptadores locais",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "records",
+      "source": "Somente exemplos sintéticos definidos no código",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "auth identities",
+      "source": "PAX ID simulado; nenhuma conta real",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "authorization",
+      "source": "Consentimento local antes das ofertas",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Logo fornecido e amostra PDF gerada localmente",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "external providers",
+      "source": "Nenhuma integração ativa; Replit somente documentação futura",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "public endpoints",
+      "source": "Nenhum endpoint de serviço",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "callbacks",
+      "source": "Nenhum callback externo",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "webhooks",
+      "source": "Nenhum webhook ativo",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "schedules",
+      "source": "Nenhum agendamento",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "secrets",
+      "source": "Nenhum segredo necessário",
+      "outcome": "not-applicable",
+      "status": "verified",
+      "next_action": ""
+    },
+    {
+      "capability": "cutover",
+      "source": "Site ainda não publicado",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "Publicação não solicitada"
+    },
+    {
+      "capability": "verification",
+      "source": "Comparação, checkout e recibo local",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": ""
+    }
+  ],
+  "verification": {
+    "tests_passed": 21,
+    "desktop_mobile_flows": [
+      "code quotation",
+      "consent",
+      "zero one multiple offers",
+      "checkout",
+      "receipt reload",
+      "synthetic login",
+      "vault add download remove",
+      "PDF sample upload",
+      "pharmacy bid",
+      "public documentation",
+      "mobile navigation"
+    ],
+    "runtime_errors": 0,
+    "external_requests": 0,
+    "published": false
+  }
+}

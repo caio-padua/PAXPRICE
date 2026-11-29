@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+
+- Keep screens on the local service contracts in `src/services/api.ts`; the supplied application is synthetic and future HTTP adapters must not change the screen contracts.
+- Keep prescription files, consent, selection, and bids in browser memory; only synthetic commercial profiles and receipts use the isolated storage prefix to avoid persisting clinical documents.
+- Keep deterministic ranking and anonymization in the tested rules module so all offer flows share the same criteria.
+- Centralize colors, textures, and bevels in `src/styles/theme-tokens.css` and layout in `src/styles.css` so imported pages share one visual system.
+- Keep the existing TanStack runtime and dependency versions; only import compatible application source to retain deployment and error reporting.
+- Use the shared Button with application variants for controls and CDN asset pointers for supplied branding to keep presentation consistent and the repository lightweight.

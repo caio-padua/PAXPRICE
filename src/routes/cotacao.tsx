@@ -1,0 +1,92 @@
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { FileSearch, Info, Scale, ShieldCheck } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { PrescriptionSummary } from "@/components/PrescriptionSummary";
+import { SyntheticFilePicker } from "@/components/SyntheticFilePicker";
+import { OfferCard } from "@/components/OfferCard";
+import { api, type Prescription, type Quote } from "@/services/api";
+import { seo } from "@/lib/seo";
+
+export const Route = createFileRoute("/cotacao")({
+  head: () => seo("Comparar receita · PAXPrice", "Apresente uma fórmula e compare ofertas por preço total ou prazo, sem cofre obrigatório."),
+  component: QuotePage,
+});
+
+function QuotePage() {
+  const navigate = useNavigate();
+  const [code, setCode] = useState("");
+  const [document, setDocument] = useState<Prescription | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [quantity, setQuantity] = useState(4);
+  const [order, setOrder] = useState<"preco" | "prazo">("preco");
+  const [offers, setOffers] = useState<Quote[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => { setDocument(api.quotes.preparada()); }, []);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true); setError("");
+    try { await action(); } catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível concluir."); }
+    finally { setBusy(false); }
+  }
+
+  function prepare(input: { codigo: string } | { file: File }) {
+    void run(async () => {
+      const next = await api.quotes.preparar(input);
+      setDocument(next); setAccepted(false); setOffers(null); setCode("");
+    });
+  }
+
+  function compare() {
+    void run(async () => {
+      if (!document) return;
+      const next = await api.quotes.demonstrar({ consentAccepted: accepted, quantidade: quantity, ordenarPor: order });
+      setOffers(next);
+    });
+  }
+
+  function choose(quote: Quote) {
+    if (!document) return;
+    api.quotes.selecionar(quote, document.id, quantity);
+    void navigate({ to: "/checkout" });
+  }
+
+  return <>
+    <PageHero eyebrow="Cotação independente" title="Compare antes de escolher.">Sem login ou cofre obrigatório. O consentimento é exigido antes das ofertas e nenhum dado de saúde entra na URL.</PageHero>
+    <div className="container section-compact">
+      <div className="notice"><Info size={17} /><span>Prévia de testes — use somente o código e a amostra fornecidos. Nenhuma receita é transmitida.</span></div>
+      {error && <p className="notice notice-error" role="alert">{error}</p>}
+      <div className="quote-layout section-compact">
+        <section className="bevel-panel">
+          <span className="eyebrow">Etapa 1</span><h2>Apresente a fórmula</h2>
+          <form className="form-stack" onSubmit={event => { event.preventDefault(); prepare({ codigo: code }); }}>
+            <label className="field">Código de teste<input className="input" aria-label="Código da receita" value={code} onChange={event => setCode(event.target.value)} placeholder="RX-9042-PAX" autoComplete="off" /></label>
+            <Button variant="pax" size="pax" className="button button-primary" disabled={busy || !code.trim()}><FileSearch size={16} />Localizar fórmula</Button>
+          </form>
+          <SyntheticFilePicker busy={busy} onSelect={file => prepare({ file })} />
+          {document && <PrescriptionSummary prescription={document} />}
+        </section>
+        <section className="bevel-panel">
+          <span className="eyebrow">Etapa 2</span><h2>Defina a comparação</h2>
+          <p className="muted">A autorização vale somente para esta experiência local e não substitui consentimento operacional.</p>
+          <div className="form-stack">
+            <label className="checkbox"><input aria-label="Autorizar comparação" type="checkbox" checked={accepted} disabled={!document} onChange={event => { setAccepted(event.target.checked); setOffers(null); }} /><span>Autorizo o uso desta fórmula de exemplo para montar a comparação, sem nome ou CPF do cliente.</span></label>
+            <div className="form-grid">
+              <label className="field">Quantidade de ofertas<input className="input" aria-label="Quantidade de ofertas" type="number" min={0} step={1} value={quantity} onChange={event => { setQuantity(Number(event.target.value)); setOffers(null); }} /></label>
+              <label className="field">Ordenar por<select className="select" aria-label="Ordenar ofertas" value={order} onChange={event => { setOrder(event.target.value === "prazo" ? "prazo" : "preco"); setOffers(null); }}><option value="preco">Menor preço total</option><option value="prazo">Menor prazo</option></select></label>
+            </div>
+            <Button variant="pax" size="pax" className="button button-primary" disabled={!document || !accepted || busy || !Number.isSafeInteger(quantity) || quantity < 0} onClick={compare}><Scale size={17} />Ver ofertas</Button>
+            <p className="muted">Zero, uma ou várias ofertas, sem limite comercial fixo. A renderização depende apenas dos recursos do dispositivo.</p>
+          </div>
+        </section>
+      </div>
+      {offers && <section className="results-section" aria-live="polite">
+        <div className="results-toolbar"><div><span className="eyebrow">Etapa 3 · resultado</span><h2>{offers.length === 1 ? "1 oferta encontrada" : `${offers.length} ofertas encontradas`}</h2><p>Preço total inclui entrega. Desempate: {order === "preco" ? "total → prazo → ID" : "prazo → total → ID"}.</p></div><ShieldCheck size={30} className="copper" /></div>
+        {offers.length === 0 ? <div className="empty-state"><FileSearch size={36} /><h2>Nenhuma oferta neste cenário</h2><p className="muted">Aumente a quantidade para explorar outros resultados.</p></div> : <div className="offers-grid">{offers.map(quote => <OfferCard key={quote.id} quote={quote} onSelect={() => choose(quote)} />)}</div>}
+      </section>}
+    </div>
+  </>;
+}

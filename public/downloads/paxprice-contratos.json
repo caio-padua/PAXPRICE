@@ -1,0 +1,26 @@
+{
+  "project": "PAXPrice",
+  "status": "frontend_local_sem_integracao",
+  "storagePrefix": "paxprice.synthetic.v1.",
+  "demo": { "rxCode": "RX-9042-PAX", "email": "cliente@paxprice.local", "password": "teste123" },
+  "types": {
+    "CommercialProfile": { "id": "string", "nome": "string", "email": "string", "telefone": "string", "cidade_uf": "string" },
+    "Prescription": { "id": "string", "origem": "codigo|upload", "substancias": "{name,dose}[]", "posologia": "string", "prescritor": "{nome,conselho,registro}", "arquivo": "memoria_apenas" },
+    "Quote": { "id": "string", "farmacia": "string", "preco": "number", "frete": "number", "prazoDias": "number", "alvara": "string", "parlab": "boolean" },
+    "LocalOrder": { "id": "string", "quote": "Quote", "entrega": "DeliveryInput", "pagamento": "pix|cartao", "total": "number", "status": "pedido_simulado" }
+  },
+  "services": {
+    "AuthService": ["getSession", "entrar", "cadastrar", "recuperar", "sair"],
+    "VaultService": ["list", "get", "resgatar", "upload", "registrarConsentimento", "consentimento", "baixarOriginal", "remover"],
+    "QuoteAdapterService": ["preparar", "usar", "preparada", "listar", "demonstrar", "selecionar", "selecionada", "finalizar"],
+    "PharmacyB2BService": ["oportunidades", "enviarLance"],
+    "CheckoutService": ["get", "list"]
+  },
+  "neutralSort": {
+    "preco": ["preco_total_com_frete", "prazoDias", "id_publico"],
+    "prazo": ["prazoDias", "preco_total_com_frete", "id_publico"],
+    "parlabPriority": false
+  },
+  "memoryOnly": ["prescriptions", "files", "consents", "selectedQuote", "pharmacyBids"],
+  "backend": { "provider": "Replit", "active": false, "guide": "docs/REPLIT.md" }
+}

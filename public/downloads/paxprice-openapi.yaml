@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: PAXPrice API — proposta para Replit
+  version: 0.1.0
+  description: Contrato inicial futuro. Nenhum endpoint está ativo neste pacote.
+servers:
+  - url: https://api.exemplo.invalid
+    description: Substituir somente após implantar a API real no Replit
+paths:
+  /v1/auth/login:
+    post:
+      summary: Criar sessão comercial
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email: { type: string, format: email }
+                senha: { type: string, writeOnly: true }
+      responses:
+        "200": { description: Sessão criada; cookie HttpOnly recomendado }
+        "401": { description: Credenciais recusadas }
+  /v1/prescriptions/resolve:
+    post:
+      summary: Resgatar documento do titular por código no corpo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo]
+              properties:
+                codigo: { type: string }
+      responses:
+        "200": { description: Documento autorizado }
+        "403": { description: Sem propriedade ou autorização }
+        "404": { description: Não localizado }
+  /v1/consents:
+    post:
+      summary: Registrar finalidade, versão e data no servidor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prescriptionId, finalidade, versao]
+              properties:
+                prescriptionId: { type: string, format: uuid }
+                finalidade: { type: string, enum: [comparacao_orcamentos] }
+                versao: { type: string }
+      responses:
+        "201": { description: Aceite registrado }
+  /v1/quotes/search:
+    post:
+      summary: Comparar sem nome ou CPF
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prescriptionId, ordenarPor]
+              properties:
+                prescriptionId: { type: string }
+                ordenarPor: { type: string, enum: [preco, prazo] }
+      responses:
+        "200":
+          description: Ofertas neutras calculadas no servidor
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Quote" }
+        "412": { description: Consentimento ausente ou insuficiente }
+  /v1/pharmacy/bids:
+    post:
+      summary: Criar lance de participante autorizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [opportunityId, preco, frete, prazoDias]
+              properties:
+                opportunityId: { type: string }
+                preco: { type: number, exclusiveMinimum: 0 }
+                frete: { type: number, minimum: 0 }
+                prazoDias: { type: integer, minimum: 1 }
+      responses:
+        "201": { description: Lance registrado }
+        "403": { description: Participante não autorizado }
+  /v1/orders:
+    post:
+      summary: Criar pedido recalculando oferta, estoque e total
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId, consentId, deliveryId, pagamento]
+              properties:
+                quoteId: { type: string }
+                consentId: { type: string }
+                deliveryId: { type: string }
+                pagamento: { type: string, enum: [pix, cartao] }
+      responses:
+        "201": { description: Pedido criado; pagamento ainda depende do provedor }
+        "409": { description: Oferta expirada ou estoque alterado }
+components:
+  schemas:
+    Quote:
+      type: object
+      required: [id, farmacia, preco, frete, prazoDias]
+      properties:
+        id: { type: string }
+        farmacia: { type: string }
+        preco: { type: number }
+        frete: { type: number }
+        prazoDias: { type: integer }
+        parlab: { type: boolean }
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: paxprice_session
+security:
+  - sessionCookie: []
