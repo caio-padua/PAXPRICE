@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BadgeDollarSign, Clock3, Download, FileSearch, Info, Scale } from "lucide-react";
+import { ArrowDown, ArrowRight, BadgeDollarSign, Clock3, Download, FileSearch, FlaskConical, Info, Scale } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { PrescriptionSummary } from "@/components/PrescriptionSummary";
 import { SyntheticFilePicker } from "@/components/SyntheticFilePicker";
@@ -10,7 +10,7 @@ import { OfferQuestions } from "@/components/OfferQuestions";
 import { api, type ConsentRecord, type Prescription, type Quote } from "@/services/api";
 import { downloadPrescriptionFile } from "@/lib/demo";
 import { seo } from "@/lib/seo";
-import { comparisonHighlights, compositionDifferences, sortQuotes } from "@/lib/paxprice-rules";
+import { comparisonHighlights, compositionDifferences, quoteTotal, sortQuotes } from "@/lib/paxprice-rules";
 import { brl } from "@/lib/demo";
 import { demoComposition } from "@/services/api";
 
@@ -31,9 +31,21 @@ function QuotePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [includeSubstitutions, setIncludeSubstitutions] = useState(false);
+  const resultsRef = useRef<HTMLElement>(null);
+  const [scrollRequest, setScrollRequest] = useState(0);
   const unchanged = (offers ?? []).filter(quote => compositionDifferences(demoComposition, quote.composicao).length === 0);
   const alternatives = (offers ?? []).filter(quote => compositionDifferences(demoComposition, quote.composicao).length > 0);
   const highlights = comparisonHighlights(unchanged);
+  const priceWinners = unchanged.filter(quote => highlights.menoresPrecos.includes(quote.id));
+  const deadlineWinners = unchanged.filter(quote => highlights.menoresPrazos.includes(quote.id));
+  function scrollTo(id: string) {
+    window.document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+  }
+  useEffect(() => {
+    if (scrollRequest === 0) return;
+    resultsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    resultsRef.current?.focus({ preventScroll: true });
+  }, [scrollRequest]);
 
   useEffect(() => { const next = api.quotes.preparada(); setDocument(next); if (next) api.quotes.autorizar(next.id, false); }, []);
 
@@ -55,6 +67,7 @@ function QuotePage() {
       if (!document) return;
       const next = await api.quotes.demonstrar({ consentAccepted: accepted, quantidade: quantity, ordenarPor: order, incluirSubstituicoes: includeSubstitutions });
       setOffers(next);
+      setScrollRequest(value => value + 1);
     });
   }
 
@@ -95,15 +108,19 @@ function QuotePage() {
           </div>
         </section>
       </div>
-      {offers && <section className="results-section" aria-live="polite">
+      {offers && <section ref={resultsRef} tabIndex={-1} className="results-section" aria-label="Resultados da comparação">
         <div className="results-toolbar"><div><span className="eyebrow">Etapa 3 · resultado</span><h2>{offers.length === 1 ? "1 oferta encontrada" : `${offers.length} ofertas encontradas`}</h2><p>Preço total inclui entrega. Desempate: {order === "preco" ? "total → prazo → ID" : "prazo → total → ID"}.</p></div><label className="field">Ordenar resultados<select className="select" aria-label="Ordenar resultados" value={order} onChange={event => { const next = event.target.value === "prazo" ? "prazo" : "preco"; setOrder(next); setOffers(sortQuotes(offers, next)); }}><option value="preco">Menor preço total</option><option value="prazo">Menor prazo</option></select></label></div>
         {offers.length === 0 ? <div className="empty-state"><FileSearch size={36} /><h2>Nenhuma oferta neste cenário</h2><p className="muted">Aumente a quantidade para explorar outros resultados.</p></div> : <>
-          <div className="comparison-summary"><div><BadgeDollarSign size={22} /><div><span>Menor preço total · fórmula original</span><strong>{highlights.preco === null ? "Não informado" : brl(highlights.preco)}</strong><small>{unchanged.filter(quote => highlights.menoresPrecos.includes(quote.id)).map(quote => quote.farmacia).join(" · ")}</small></div></div><div><Clock3 size={22} /><div><span>Menor prazo · fórmula original</span><strong>{highlights.prazo} {highlights.prazo === 1 ? "dia útil" : "dias úteis"}</strong><small>{unchanged.filter(quote => highlights.menoresPrazos.includes(quote.id)).map(quote => quote.farmacia).join(" · ")}</small></div></div></div>
+          <div className="winner-grid">
+            <article className="winner-tile winner-price"><div className="winner-title"><BadgeDollarSign size={24} /><span>Melhor preço total</span></div><strong className="winner-value">{highlights.preco === null ? "Não informado" : brl(highlights.preco)}</strong><p className="winner-scope">Fórmula original · entrega incluída{priceWinners.length > 1 ? " · empate" : ""}</p><div className="winner-choices">{priceWinners.map(quote => <div key={quote.id}><strong>{quote.farmacia}</strong><span>{quote.prazoDias} dias úteis</span><Button variant="pax" size="pax" className="button button-primary" onClick={() => choose(quote)}>Escolher e pagar<ArrowRight size={16} /></Button></div>)}</div>{priceWinners[0] && <Button variant="pax" size="pax" className="button button-ghost winner-detail" onClick={() => scrollTo(`offer-${priceWinners[0]?.id}`)}>Ver oferta abaixo<ArrowDown size={16} /></Button>}</article>
+            <article className="winner-tile winner-deadline"><div className="winner-title"><Clock3 size={24} /><span>Menor prazo</span></div><strong className="winner-value">{highlights.prazo ?? "—"} <small>{highlights.prazo === 1 ? "dia útil" : "dias úteis"}</small></strong><p className="winner-scope">Fórmula original{deadlineWinners.length > 1 ? " · empate" : ""}</p><div className="winner-choices">{deadlineWinners.map(quote => <div key={quote.id}><strong>{quote.farmacia}</strong><span>{brl(quoteTotal(quote))} com entrega</span><Button variant="pax" size="pax" className="button button-primary" onClick={() => choose(quote)}>Escolher e pagar<ArrowRight size={16} /></Button></div>)}</div>{deadlineWinners[0] && <Button variant="pax" size="pax" className="button button-ghost winner-detail" onClick={() => scrollTo(`offer-${deadlineWinners[0]?.id}`)}>Ver oferta abaixo<ArrowDown size={16} /></Button>}</article>
+            <article className="winner-tile winner-substitution"><div className="winner-title"><FlaskConical size={24} /><span>Substituições sugeridas</span></div><strong className="winner-value">{alternatives.length} <small>{alternatives.length === 1 ? "proposta" : "propostas"}</small></strong><p className="winner-scope">Composição diferente · avaliação pendente</p><p className="muted">Original e proposta lado a lado, com dose e explicação por item.</p><Button variant="pax" size="pax" className="button button-secondary" disabled={alternatives.length === 0} onClick={() => scrollTo("substitution-results")}>Ver substituições<ArrowDown size={16} /></Button>{alternatives.length === 0 && <small className="muted">{includeSubstitutions ? "Nenhuma proposta neste cenário." : "Ative propostas com substituição antes de comparar."}</small>}</article>
+          </div>
           <p className="comparison-context">Compare também princípios ativos, doses, excipientes, forma e quantidade. Dados declarados iguais não comprovam qualidade ou equivalência clínica.</p>
-          {offers.length >= 2 && <OfferQuestions key={offers.map(offer => offer.id).sort().join("|")} offers={offers} />}
           <h3 className="offer-group-title">Fórmula original · {unchanged.length} ofertas</h3>
           <div className="offers-grid">{unchanged.map(quote => <OfferCard key={quote.id} quote={quote} menorPreco={highlights.menoresPrecos.includes(quote.id)} menorPrazo={highlights.menoresPrazos.includes(quote.id)} onSelect={reviewed => choose(quote, reviewed)} />)}</div>
-          {alternatives.length > 0 && <section className="alternative-results"><h3>Propostas com composição diferente · {alternatives.length}</h3><p className="substitution-warning">Não entram nos destaques da fórmula original. A troca de ativo, dose ou excipiente exige avaliação profissional e, quando aplicável, autorização do prescritor. A opção abaixo é fictícia, sem recomendação de uso.</p><div className="offers-grid">{alternatives.map(quote => <OfferCard key={quote.id} quote={quote} onSelect={reviewed => choose(quote, reviewed)} />)}</div></section>}
+          {alternatives.length > 0 && <section id="substitution-results" className="alternative-results"><h3>Propostas com composição diferente · {alternatives.length}</h3><p className="substitution-warning">Não entram nos destaques da fórmula original. A troca de ativo, dose ou excipiente exige avaliação profissional e, quando aplicável, autorização do prescritor. As propostas são de teste, sem recomendação de uso.</p><div className="alternative-grid">{alternatives.map(quote => <OfferCard key={quote.id} quote={quote} onSelect={reviewed => choose(quote, reviewed)} />)}</div></section>}
+          {offers.length >= 2 && <OfferQuestions key={offers.map(offer => offer.id).sort().join("|")} offers={offers} />}
         </>}
       </section>}
     </div>

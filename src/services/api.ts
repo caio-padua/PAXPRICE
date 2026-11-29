@@ -7,7 +7,7 @@ import {
   SYNTHETIC_PDF,
   syntheticDelivery,
 } from "@/lib/demo";
-import { buildAnonymousQuotePayload, quoteTotal, sortQuotes, type FormulaComposition } from "@/lib/paxprice-rules";
+import { buildAnonymousQuotePayload, compositionDifferences, quoteTotal, sortQuotes, type FormulaComposition } from "@/lib/paxprice-rules";
 
 export const demoComposition: FormulaComposition = {
   ingredientes: [{ nome: "Colecalciferol (Vitamina D3)", dose: "50.000 UI", tipo: "ativo" }, { nome: "Óleo de girassol", dose: "250 mg", tipo: "excipiente" }],
@@ -73,6 +73,7 @@ export type Quote = {
   parlab: boolean;
   composicao?: FormulaComposition;
   substituicao?: SubstitutionProposal;
+  substituicoes?: SubstitutionProposal[];
 };
 
 export type DeliveryInput = {
@@ -126,7 +127,7 @@ export interface CheckoutService {
   list(): Promise<LocalOrder[]>;
 }
 
-export type PharmacyBid = { opportunityId: string; preco: number; frete: number; prazoDias: number; substituicao?: SubstitutionProposal };
+export type PharmacyBid = { opportunityId: string; preco: number; frete: number; prazoDias: number; substituicao?: SubstitutionProposal; substituicoes?: SubstitutionProposal[] };
 export interface PharmacyB2BService {
   oportunidades(): Promise<Prescription[]>;
   enviarLance(input: PharmacyBid): Promise<Quote>;
@@ -326,7 +327,7 @@ function generateQuotes(quantidade: number, incluirSubstituicoes = false): Quote
   if (!incluirSubstituicoes || !first) return originals;
   const composicao = structuredClone(demoComposition);
   composicao.ingredientes[1] = { nome: "Óleo de arroz (proposta fictícia)", dose: "250 mg", tipo: "excipiente" };
-  return [...originals, { ...first, id: `${first.id}-alternativa`, preco: 74.5, prazoDias: 2, composicao, substituicao: { indice: 1, nome: "Óleo de arroz (proposta fictícia)", dose: "250 mg", motivo: "Exemplo de proposta de troca de excipiente. Compatibilidade e equivalência não avaliadas." } }];
+  return [...originals, { ...first, id: `${first.id}-alternativa`, preco: 74.5, prazoDias: 2, composicao, substituicao: { indice: 1, nome: "Óleo de arroz (proposta fictícia)", dose: "250 mg", motivo: "Exemplo de proposta de troca de excipiente. Compatibilidade e equivalência não avaliadas." } }, ...structuredClone(memoryBids.filter(bid => bid.substituicao))];
 }
 
 function assertSyntheticDelivery(delivery: DeliveryInput) {
@@ -367,7 +368,7 @@ const localQuotes: QuoteAdapterService = {
     return sortQuotes(generateQuotes(input.quantidade, input.incluirSubstituicoes), input.ordenarPor);
   },
   selecionar(quote, prescriptionId, quantidade, revisouSubstituicao = false) {
-    if (quote.substituicao && !revisouSubstituicao) throw new Error("Revise a substituição antes de selecionar a proposta.");
+    if (compositionDifferences(demoComposition, quote.composicao).length > 0 && !revisouSubstituicao) throw new Error("Revise a substituição antes de selecionar a proposta.");
     selectedQuote = { quote: { ...quote }, prescriptionId, quantidade };
   },
   selecionada() {
@@ -378,7 +379,7 @@ const localQuotes: QuoteAdapterService = {
     if (!selectedQuote || selectedQuote.quote.id !== input.quoteId || selectedQuote.prescriptionId !== input.prescriptionId) {
       throw new Error("Selecione novamente uma oferta.");
     }
-    const current = generateQuotes(input.quantidade, Boolean(selectedQuote.quote.substituicao)).find(quote => quote.id === input.quoteId);
+    const current = generateQuotes(input.quantidade, compositionDifferences(demoComposition, selectedQuote.quote.composicao).length > 0).find(quote => quote.id === input.quoteId);
     if (!current || quoteTotal(current) !== quoteTotal(selectedQuote.quote)) {
       throw new Error("A oferta mudou. Refaça a comparação.");
     }
@@ -392,10 +393,10 @@ const localQuotes: QuoteAdapterService = {
       pagamento: input.pagamento,
       total: quoteTotal(current),
       status: "pedido_simulado",
-      ...(current.substituicao ? { revisaoPendente: true } : {}),
+      ...(compositionDifferences(demoComposition, current.composicao).length > 0 ? { revisaoPendente: true } : {}),
     };
     memoryOrders = [structuredClone(order), ...memoryOrders];
-    const { composicao: _composition, substituicao: _substitution, ...commercialQuote } = order.quote;
+    const { composicao: _composition, substituicao: _substitution, substituicoes: _substitutions, ...commercialQuote } = order.quote;
     write("orders", [{ ...order, quote: commercialQuote }, ...read<LocalOrder[]>("orders", [])]);
     selectedQuote = null;
     return order;
@@ -423,10 +424,13 @@ const localPharmacy: PharmacyB2BService = {
     }
     if (!Number.isSafeInteger(input.prazoDias) || input.prazoDias < 1) throw new Error("Informe um prazo inteiro de ao menos 1 dia.");
     const composicao = structuredClone(demoComposition);
-    if (input.substituicao) {
-      const replacement = input.substituicao;
+    const replacements = input.substituicoes ?? (input.substituicao ? [input.substituicao] : []);
+    const usedIndices = new Set<number>();
+    for (const replacement of replacements) {
       const original = composicao.ingredientes[replacement.indice];
-      if (!original || !replacement.nome.trim() || !replacement.dose.trim() || !replacement.motivo.trim()) throw new Error("Informe substância, dose e motivo da substituição.");
+      if (!Number.isSafeInteger(replacement.indice) || !original || !replacement.nome.trim() || !replacement.dose.trim() || !replacement.motivo.trim()) throw new Error("Informe substância, dose e motivo da substituição.");
+      if (usedIndices.has(replacement.indice)) throw new Error("Cada item original só pode receber uma substituição na mesma proposta.");
+      usedIndices.add(replacement.indice);
       composicao.ingredientes[replacement.indice] = { nome: replacement.nome.trim(), dose: replacement.dose.trim(), tipo: original.tipo };
     }
     const bid: Quote = {
@@ -438,7 +442,7 @@ const localPharmacy: PharmacyB2BService = {
       alvara: "Licença não verificada · participante de exemplo",
       parlab: false,
       composicao,
-      ...(input.substituicao ? { substituicao: structuredClone(input.substituicao) } : {}),
+      ...(replacements[0] ? { substituicao: structuredClone(replacements[0]), substituicoes: structuredClone(replacements) } : {}),
     };
     memoryBids = [bid, ...memoryBids];
     return bid;

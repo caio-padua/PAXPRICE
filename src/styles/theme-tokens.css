@@ -13,6 +13,11 @@
   --brand-copper-dark: oklch(0.25752 0.01894 52.577);
   --brand-copper-light: oklch(0.85308 0.06780 63.788);
   --brand-success: oklch(0.81870 0.05490 157.522);
+  --winner-price-surface: oklch(0.93 0.038 72);
+  --winner-price-ink: oklch(0.28 0.036 55);
+  --winner-deadline-surface: oklch(0.89 0.049 157);
+  --winner-deadline-ink: oklch(0.28 0.043 161);
+  --substitution-highlight-surface: oklch(0.39 0.038 70 / 0.65);
   --brand-error: oklch(0.81500 0.07827 29.674);
   --brand-shadow: oklch(0.17816 0.02380 210.355 / 0.46);
   --brand-highlight: oklch(0.96222 0.02880 72.481 / 0.18);

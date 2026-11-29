@@ -23,3 +23,10 @@
 - [x] Conectar AI Gateway e criar explicações limitadas às ofertas e à composição declarada.
 - [x] Adicionar pergunta em texto, escolha de ofertas e consentimento separado para IA.
 - [x] Verificar resposta real, privacidade, erros e apresentação em tablet e celular.
+
+## Resultados mais claros e substituições discriminadas
+
+- [x] Dar destaque visual aos vencedores de preço e prazo, com atalhos de escolha e rolagem automática.
+- [x] Exibir fórmula original e proposta lado a lado, com explicação por item sempre visível.
+- [x] Permitir vários itens de substituição no lance local e mostrar as explicações na comparação.
+- [x] Verificar escolha até pagamento, substituições, testes e telas de computador e celular.

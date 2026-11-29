@@ -33,6 +33,15 @@ export function comparisonHighlights<T extends QuoteLike>(quotes: T[]) {
   return { preco, prazo, menoresPrecos: quotes.filter(quote => quoteTotal(quote) === preco).map(quote => quote.id), menoresPrazos: quotes.filter(quote => quote.prazoDias === prazo).map(quote => quote.id) };
 }
 
+export function compositionRows(reference: FormulaComposition, proposed: FormulaComposition) {
+  const count = Math.max(reference.ingredientes.length, proposed.ingredientes.length);
+  return Array.from({ length: count }, (_, index) => {
+    const original = reference.ingredientes[index];
+    const replacement = proposed.ingredientes[index];
+    return { index, original, replacement, changed: original?.nome !== replacement?.nome || original?.dose !== replacement?.dose || original?.tipo !== replacement?.tipo };
+  });
+}
+
 export function quoteTotal(quote: QuoteLike) {
   return Math.round((quote.preco + quote.frete) * 100) / 100;
 }
