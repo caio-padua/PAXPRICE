@@ -40,3 +40,5 @@ use the editor.
 - Keep direct-quotation consent purpose, version, and timestamp and free-PDF downloads on the local quote service so direct entry and optional vault preserve the same privacy boundary.
 - Preserve family reference documents separately from application features; sibling brands and future integrations are documentation, not active services.
 - Compare declared composition through the shared rules module, keep changed-formula proposals separate from original-formula minima, and require explicit review before selecting an alternative; matching declarations never establish clinical equivalence.
+- Keep AI offer explanations in a separate validated, CSRF-protected server function using the AI Gateway SDK; transmit only explicitly consented questions and anonymous offer declarations, never prescription files, and never persist questions or answers, to preserve the local document boundary.
+- Keep AI explanations educational and separate from deterministic rankings and substitution review; professional confirmation remains required because generated text cannot establish clinical equivalence or authorize medication changes.

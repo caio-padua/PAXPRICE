@@ -6,6 +6,7 @@ import { PageHero } from "@/components/PageHero";
 import { PrescriptionSummary } from "@/components/PrescriptionSummary";
 import { SyntheticFilePicker } from "@/components/SyntheticFilePicker";
 import { OfferCard } from "@/components/OfferCard";
+import { OfferQuestions } from "@/components/OfferQuestions";
 import { api, type ConsentRecord, type Prescription, type Quote } from "@/services/api";
 import { downloadPrescriptionFile } from "@/lib/demo";
 import { seo } from "@/lib/seo";
@@ -14,7 +15,7 @@ import { brl } from "@/lib/demo";
 import { demoComposition } from "@/services/api";
 
 export const Route = createFileRoute("/cotacao")({
-  head: () => seo("Comparar receita · PAXPrice", "Apresente uma fórmula e compare ofertas por preço total ou prazo, sem cofre obrigatório."),
+  head: () => seo("Comparar receita · PAXPrice", "Compare preço, prazo e composição de ofertas e tire dúvidas com IA sobre o que confirmar com um farmacêutico."),
   component: QuotePage,
 });
 
@@ -99,6 +100,7 @@ function QuotePage() {
         {offers.length === 0 ? <div className="empty-state"><FileSearch size={36} /><h2>Nenhuma oferta neste cenário</h2><p className="muted">Aumente a quantidade para explorar outros resultados.</p></div> : <>
           <div className="comparison-summary"><div><BadgeDollarSign size={22} /><div><span>Menor preço total · fórmula original</span><strong>{highlights.preco === null ? "Não informado" : brl(highlights.preco)}</strong><small>{unchanged.filter(quote => highlights.menoresPrecos.includes(quote.id)).map(quote => quote.farmacia).join(" · ")}</small></div></div><div><Clock3 size={22} /><div><span>Menor prazo · fórmula original</span><strong>{highlights.prazo} {highlights.prazo === 1 ? "dia útil" : "dias úteis"}</strong><small>{unchanged.filter(quote => highlights.menoresPrazos.includes(quote.id)).map(quote => quote.farmacia).join(" · ")}</small></div></div></div>
           <p className="comparison-context">Compare também princípios ativos, doses, excipientes, forma e quantidade. Dados declarados iguais não comprovam qualidade ou equivalência clínica.</p>
+          {offers.length >= 2 && <OfferQuestions key={offers.map(offer => offer.id).sort().join("|")} offers={offers} />}
           <h3 className="offer-group-title">Fórmula original · {unchanged.length} ofertas</h3>
           <div className="offers-grid">{unchanged.map(quote => <OfferCard key={quote.id} quote={quote} menorPreco={highlights.menoresPrecos.includes(quote.id)} menorPrazo={highlights.menoresPrazos.includes(quote.id)} onSelect={reviewed => choose(quote, reviewed)} />)}</div>
           {alternatives.length > 0 && <section className="alternative-results"><h3>Propostas com composição diferente · {alternatives.length}</h3><p className="substitution-warning">Não entram nos destaques da fórmula original. A troca de ativo, dose ou excipiente exige avaliação profissional e, quando aplicável, autorização do prescritor. A opção abaixo é fictícia, sem recomendação de uso.</p><div className="offers-grid">{alternatives.map(quote => <OfferCard key={quote.id} quote={quote} onSelect={reviewed => choose(quote, reviewed)} />)}</div></section>}

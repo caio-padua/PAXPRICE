@@ -17,3 +17,9 @@
 - [x] Comparar substâncias, doses, excipientes, forma e quantidade, separando propostas alteradas.
 - [x] Permitir propostas de substituição opcionais no portal e revisão explícita antes da escolha.
 - [x] Testar comparação, substituições e leitura do pedido em computador e celular.
+
+## Dúvidas sobre ofertas com IA
+
+- [x] Conectar AI Gateway e criar explicações limitadas às ofertas e à composição declarada.
+- [x] Adicionar pergunta em texto, escolha de ofertas e consentimento separado para IA.
+- [x] Verificar resposta real, privacidade, erros e apresentação em tablet e celular.
