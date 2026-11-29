@@ -276,3 +276,33 @@ h1, h2, h3 { overflow-wrap: break-word; }
 .quote-layout, .checkout-grid, .b2b-grid, .legal-layout { min-width: 0; }
 .quote-layout > *, .checkout-grid > *, .b2b-grid > *, .legal-layout > * { min-width: 0; }
 @media(min-width: 561px) and (max-width: 1050px) { .hero { gap: 28px; padding-block: 45px; } .hero h1 { font-size: 3.5rem; } }
+
+.comparison-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 25px 0; border-block: 1px solid var(--brand-border); }
+.comparison-summary > div { display:flex; gap:15px; padding:24px 16px; color:var(--brand-copper-light); }
+.comparison-summary > div + div { border-left:1px solid var(--brand-border); color:var(--brand-success); }
+.comparison-summary span, .comparison-summary small { display:block; font-size:.8rem; color:var(--brand-muted-foreground); }
+.comparison-summary strong { display:block; font-family:Georgia,serif; font-size:2rem; margin:5px 0; }
+.comparison-summary small { overflow-wrap:anywhere; }
+.comparison-context { max-width:850px; color:var(--brand-muted-foreground); font-size:.85rem; }
+.offer-group-title { margin:30px 0 18px; font-size:1.4rem; }
+.offer-highlights { display:flex; flex-direction:column; justify-content:flex-start; gap:7px; min-height:58px; margin-top:18px; font-size:.72rem; font-weight:700; }
+.offer-highlights span { display:flex; align-items:center; gap:7px; }
+.price-highlight { color:var(--brand-copper-light); }
+.deadline-highlight, .composition-match { color:var(--brand-success); }
+.composition-match, .substitution-warning { font-size:.76rem; line-height:1.5; }
+.composition-match { display:flex; gap:7px; align-items:flex-start; }
+.substitution-warning { color:var(--brand-copper-light); }
+.composition-disclosure { border-block:1px solid var(--brand-border); margin:0 0 18px; padding:12px 0; font-size:.77rem; }
+.composition-disclosure summary { cursor:pointer; min-height:32px; font-weight:600; }
+.composition-disclosure summary:focus-visible { outline:2px solid var(--brand-accent); outline-offset:3px; }
+.composition-details dl { margin:10px 0; }
+.composition-details dl > div { padding:9px 0; border-bottom:1px solid var(--brand-border); }
+.composition-details dt { font-size:.7rem; color:var(--brand-muted-foreground); }
+.composition-details dd { margin:4px 0 0; font-size:.8rem; overflow-wrap:anywhere; }
+.composition-details dd strong { display:block; font-weight:600; color:var(--brand-copper-light); }
+.difference-list { margin:12px 0; padding-left:18px; color:var(--brand-copper-light); overflow-wrap:anywhere; }
+.substitution-review { margin-bottom:18px; font-size:.75rem; }
+.alternative-results { margin-top:40px; padding-top:25px; border-top:1px solid var(--brand-border); }
+.alternative-results > h3 { font-size:1.5rem; }
+.substitution-fields { display:grid; gap:15px; border-block:1px solid var(--brand-border); padding:18px 0; }
+@media(max-width:560px) { .comparison-summary { grid-template-columns:1fr; } .comparison-summary > div + div { border-left:0; border-top:1px solid var(--brand-border); } }

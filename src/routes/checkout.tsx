@@ -7,6 +7,7 @@ import { api, type Quote } from "@/services/api";
 import { brl, syntheticDelivery } from "@/lib/demo";
 import { quoteTotal } from "@/lib/paxprice-rules";
 import { seo } from "@/lib/seo";
+import { CompositionDetails } from "@/components/CompositionDetails";
 
 export const Route = createFileRoute("/checkout")({
   head: () => seo("Finalizar comparação · PAXPrice", "Revise oferta, endereço de exemplo e forma de pagamento sem cobrança real."),
@@ -55,6 +56,7 @@ function CheckoutPage() {
         </section>
         <aside className="bevel-panel order-summary">
           <span className="eyebrow">Sua escolha</span><h2>{selection.quote.farmacia}</h2><p className="muted">{selection.quote.alvara}</p>
+          <CompositionDetails quote={selection.quote} />
           <div className="summary-line"><span>Fórmula</span><strong>{brl(selection.quote.preco)}</strong></div><div className="summary-line"><span>Entrega · {selection.quote.prazoDias} dias úteis</span><strong>{brl(selection.quote.frete)}</strong></div>
           <div className="summary-total"><span>Total</span><strong>{brl(quoteTotal(selection.quote))}</strong></div>
           <div className="button-row section-compact"><Link to="/cotacao" className="button button-secondary">Voltar às ofertas</Link><Button variant="pax" size="pax" className="button button-primary" disabled={busy} onClick={() => void finish()}>Concluir pedido de teste</Button></div>

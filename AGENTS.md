@@ -39,3 +39,4 @@ use the editor.
 - Use the shared Button with application variants for controls and CDN asset pointers for supplied branding to keep presentation consistent and the repository lightweight.
 - Keep direct-quotation consent purpose, version, and timestamp and free-PDF downloads on the local quote service so direct entry and optional vault preserve the same privacy boundary.
 - Preserve family reference documents separately from application features; sibling brands and future integrations are documentation, not active services.
+- Compare declared composition through the shared rules module, keep changed-formula proposals separate from original-formula minima, and require explicit review before selecting an alternative; matching declarations never establish clinical equivalence.

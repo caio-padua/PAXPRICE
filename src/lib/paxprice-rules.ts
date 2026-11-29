@@ -5,6 +5,34 @@ export type QuoteLike = {
   prazoDias: number;
 };
 
+export type FormulaComposition = {
+  ingredientes: { nome: string; dose: string; tipo: "ativo" | "excipiente" }[];
+  forma: string;
+  quantidade: number;
+};
+
+export function compositionDifferences(reference: FormulaComposition, proposed: FormulaComposition | undefined): string[] {
+  if (!proposed) return ["Composição não informada"];
+  const changes: string[] = [];
+  reference.ingredientes.forEach((item, index) => {
+    const next = proposed.ingredientes[index];
+    if (!next) { changes.push(`${item.nome}: não informado`); return; }
+    if (item.nome !== next.nome || item.tipo !== next.tipo) changes.push(`${item.tipo === "ativo" ? "Princípio ativo" : "Excipiente"}: ${item.nome} → ${next.nome}`);
+    if (item.dose !== next.dose) changes.push(`Dose de ${next.nome}: ${item.dose} → ${next.dose}`);
+  });
+  proposed.ingredientes.slice(reference.ingredientes.length).forEach(item => changes.push(`Adição: ${item.nome} · ${item.dose}`));
+  if (reference.forma !== proposed.forma) changes.push(`Forma: ${reference.forma} → ${proposed.forma}`);
+  if (reference.quantidade !== proposed.quantidade) changes.push(`Quantidade: ${reference.quantidade} → ${proposed.quantidade}`);
+  return changes;
+}
+
+export function comparisonHighlights<T extends QuoteLike>(quotes: T[]) {
+  if (quotes.length === 0) return { preco: null, prazo: null, menoresPrecos: [] as string[], menoresPrazos: [] as string[] };
+  const preco = quotes.reduce((min, quote) => Math.min(min, quoteTotal(quote)), Infinity);
+  const prazo = quotes.reduce((min, quote) => Math.min(min, quote.prazoDias), Infinity);
+  return { preco, prazo, menoresPrecos: quotes.filter(quote => quoteTotal(quote) === preco).map(quote => quote.id), menoresPrazos: quotes.filter(quote => quote.prazoDias === prazo).map(quote => quote.id) };
+}
+
 export function quoteTotal(quote: QuoteLike) {
   return Math.round((quote.preco + quote.frete) * 100) / 100;
 }

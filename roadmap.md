@@ -10,3 +10,10 @@
 - [x] Oferecer PDF Livre na comparação e registrar finalidade, versão e data do aceite somente em memória.
 - [x] Ampliar Arquitetura com a documentação da família PAX, sem criar outras lojas ou integrações.
 - [x] Verificar regras, downloads, fluxo completo e apresentação no computador, tablet e celular.
+
+## Comparação de composição
+
+- [x] Destacar menor preço total e menor prazo, incluindo empates.
+- [x] Comparar substâncias, doses, excipientes, forma e quantidade, separando propostas alteradas.
+- [x] Permitir propostas de substituição opcionais no portal e revisão explícita antes da escolha.
+- [x] Testar comparação, substituições e leitura do pedido em computador e celular.

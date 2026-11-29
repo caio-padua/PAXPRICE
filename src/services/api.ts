@@ -7,7 +7,13 @@ import {
   SYNTHETIC_PDF,
   syntheticDelivery,
 } from "@/lib/demo";
-import { buildAnonymousQuotePayload, quoteTotal, sortQuotes } from "@/lib/paxprice-rules";
+import { buildAnonymousQuotePayload, quoteTotal, sortQuotes, type FormulaComposition } from "@/lib/paxprice-rules";
+
+export const demoComposition: FormulaComposition = {
+  ingredientes: [{ nome: "Colecalciferol (Vitamina D3)", dose: "50.000 UI", tipo: "ativo" }, { nome: "Óleo de girassol", dose: "250 mg", tipo: "excipiente" }],
+  forma: "Cápsula", quantidade: 4,
+};
+export type SubstitutionProposal = { indice: number; nome: string; dose: string; motivo: string };
 
 export type CommercialProfile = {
   id: string;
@@ -65,6 +71,8 @@ export type Quote = {
   prazoDias: number;
   alvara: string;
   parlab: boolean;
+  composicao?: FormulaComposition;
+  substituicao?: SubstitutionProposal;
 };
 
 export type DeliveryInput = {
@@ -84,6 +92,7 @@ export type LocalOrder = {
   pagamento: "pix" | "cartao";
   total: number;
   status: "pedido_simulado";
+  revisaoPendente?: boolean;
 };
 
 export interface QuoteAdapterService {
@@ -98,8 +107,9 @@ export interface QuoteAdapterService {
     consentAccepted: boolean;
     quantidade: number;
     ordenarPor: "preco" | "prazo";
+    incluirSubstituicoes?: boolean;
   }): Promise<Quote[]>;
-  selecionar(quote: Quote, prescriptionId: string, quantidade: number): void;
+  selecionar(quote: Quote, prescriptionId: string, quantidade: number, revisouSubstituicao?: boolean): void;
   selecionada(): { quote: Quote; prescriptionId: string; quantidade: number } | null;
   finalizar(input: {
     quoteId: string;
@@ -116,7 +126,7 @@ export interface CheckoutService {
   list(): Promise<LocalOrder[]>;
 }
 
-export type PharmacyBid = { opportunityId: string; preco: number; frete: number; prazoDias: number };
+export type PharmacyBid = { opportunityId: string; preco: number; frete: number; prazoDias: number; substituicao?: SubstitutionProposal };
 export interface PharmacyB2BService {
   oportunidades(): Promise<Prescription[]>;
   enviarLance(input: PharmacyBid): Promise<Quote>;
@@ -205,6 +215,7 @@ let selectedQuote: { quote: Quote; prescriptionId: string; quantidade: number } 
 let preparedPrescription: Prescription | null = null;
 let preparedConsent: ConsentRecord | null = null;
 let memoryBids: Quote[] = [];
+let memoryOrders: LocalOrder[] = [];
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -296,11 +307,11 @@ const quoteTemplates: Quote[] = [
   { id: "q-norte", farmacia: "Norte Fórmulas", preco: 79.5, frete: 0, prazoDias: 4, alvara: "Licença não verificada · participante de exemplo", parlab: false },
 ];
 
-function generateQuotes(quantidade: number): Quote[] {
+function generateQuotes(quantidade: number, incluirSubstituicoes = false): Quote[] {
   if (!Number.isSafeInteger(quantidade) || quantidade < 0) {
     throw new Error("A quantidade deve ser um número inteiro não negativo.");
   }
-  return Array.from({ length: quantidade }, (_, index) => {
+  const originals = Array.from({ length: quantidade }, (_, index) => {
     const base = quoteTemplates[index % quoteTemplates.length];
     if (!base) throw new Error("Oferta indisponível.");
     return {
@@ -308,8 +319,14 @@ function generateQuotes(quantidade: number): Quote[] {
       id: `${base.id}-${String(index).padStart(8, "0")}`,
       farmacia: index < quoteTemplates.length ? base.farmacia : `Farmácia Exemplo ${index + 1}`,
       parlab: index === 1,
+      composicao: structuredClone(demoComposition),
     };
   });
+  const first = originals[0];
+  if (!incluirSubstituicoes || !first) return originals;
+  const composicao = structuredClone(demoComposition);
+  composicao.ingredientes[1] = { nome: "Óleo de arroz (proposta fictícia)", dose: "250 mg", tipo: "excipiente" };
+  return [...originals, { ...first, id: `${first.id}-alternativa`, preco: 74.5, prazoDias: 2, composicao, substituicao: { indice: 1, nome: "Óleo de arroz (proposta fictícia)", dose: "250 mg", motivo: "Exemplo de proposta de troca de excipiente. Compatibilidade e equivalência não avaliadas." } }];
 }
 
 function assertSyntheticDelivery(delivery: DeliveryInput) {
@@ -347,9 +364,10 @@ const localQuotes: QuoteAdapterService = {
   },
   async demonstrar(input) {
     if (!input.consentAccepted) throw new Error("Autorize a comparação antes de ver as ofertas.");
-    return sortQuotes(generateQuotes(input.quantidade), input.ordenarPor);
+    return sortQuotes(generateQuotes(input.quantidade, input.incluirSubstituicoes), input.ordenarPor);
   },
-  selecionar(quote, prescriptionId, quantidade) {
+  selecionar(quote, prescriptionId, quantidade, revisouSubstituicao = false) {
+    if (quote.substituicao && !revisouSubstituicao) throw new Error("Revise a substituição antes de selecionar a proposta.");
     selectedQuote = { quote: { ...quote }, prescriptionId, quantidade };
   },
   selecionada() {
@@ -360,7 +378,7 @@ const localQuotes: QuoteAdapterService = {
     if (!selectedQuote || selectedQuote.quote.id !== input.quoteId || selectedQuote.prescriptionId !== input.prescriptionId) {
       throw new Error("Selecione novamente uma oferta.");
     }
-    const current = generateQuotes(input.quantidade).find(quote => quote.id === input.quoteId);
+    const current = generateQuotes(input.quantidade, Boolean(selectedQuote.quote.substituicao)).find(quote => quote.id === input.quoteId);
     if (!current || quoteTotal(current) !== quoteTotal(selectedQuote.quote)) {
       throw new Error("A oferta mudou. Refaça a comparação.");
     }
@@ -374,16 +392,19 @@ const localQuotes: QuoteAdapterService = {
       pagamento: input.pagamento,
       total: quoteTotal(current),
       status: "pedido_simulado",
+      ...(current.substituicao ? { revisaoPendente: true } : {}),
     };
-    write("orders", [order, ...read<LocalOrder[]>("orders", [])]);
+    memoryOrders = [structuredClone(order), ...memoryOrders];
+    const { composicao: _composition, substituicao: _substitution, ...commercialQuote } = order.quote;
+    write("orders", [{ ...order, quote: commercialQuote }, ...read<LocalOrder[]>("orders", [])]);
     selectedQuote = null;
     return order;
   },
 };
 
 const localCheckout: CheckoutService = {
-  async get(orderId) { return read<LocalOrder[]>("orders", []).find(order => order.id === orderId) ?? null; },
-  async list() { return read<LocalOrder[]>("orders", []); },
+  async get(orderId) { return structuredClone(memoryOrders.find(order => order.id === orderId) ?? read<LocalOrder[]>("orders", []).find(order => order.id === orderId) ?? null); },
+  async list() { return read<LocalOrder[]>("orders", []).map(order => structuredClone(memoryOrders.find(item => item.id === order.id) ?? order)); },
 };
 
 const b2bOpportunity: Prescription = {
@@ -401,6 +422,13 @@ const localPharmacy: PharmacyB2BService = {
       throw new Error("Informe preço e frete válidos.");
     }
     if (!Number.isSafeInteger(input.prazoDias) || input.prazoDias < 1) throw new Error("Informe um prazo inteiro de ao menos 1 dia.");
+    const composicao = structuredClone(demoComposition);
+    if (input.substituicao) {
+      const replacement = input.substituicao;
+      const original = composicao.ingredientes[replacement.indice];
+      if (!original || !replacement.nome.trim() || !replacement.dose.trim() || !replacement.motivo.trim()) throw new Error("Informe substância, dose e motivo da substituição.");
+      composicao.ingredientes[replacement.indice] = { nome: replacement.nome.trim(), dose: replacement.dose.trim(), tipo: original.tipo };
+    }
     const bid: Quote = {
       id: id("lance"),
       farmacia: "Farmácia Parceira Exemplo",
@@ -409,6 +437,8 @@ const localPharmacy: PharmacyB2BService = {
       prazoDias: input.prazoDias,
       alvara: "Licença não verificada · participante de exemplo",
       parlab: false,
+      composicao,
+      ...(input.substituicao ? { substituicao: structuredClone(input.substituicao) } : {}),
     };
     memoryBids = [bid, ...memoryBids];
     return bid;
@@ -429,6 +459,7 @@ export function resetDemoServices() {
   memoryPrescriptions = [];
   memoryConsents = [];
   memoryBids = [];
+  memoryOrders = [];
   selectedQuote = null;
   preparedPrescription = null;
   preparedConsent = null;
