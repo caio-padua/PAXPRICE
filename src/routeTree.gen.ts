@@ -10,13 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ArquiteturaRouteImport } from './routes/arquitetura'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CotacaoRouteImport } from './routes/cotacao'
 import { Route as FarmaciaRouteImport } from './routes/farmacia'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MinhasReceitasRouteImport } from './routes/minhas-receitas'
+import { Route as PainelOfertasRouteImport } from './routes/painel-ofertas'
 import { Route as TransparenciaRouteImport } from './routes/transparencia'
+import { Route as AuthenticatedPainelDuvidasRouteImport } from './routes/_authenticated/painel-duvidas'
 import { Route as ReciboIdRouteImport } from './routes/recibo.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,9 +28,18 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArquiteturaRoute = ArquiteturaRouteImport.update({
   id: '/arquitetura',
   path: '/arquitetura',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutRoute = CheckoutRouteImport.update({
@@ -54,11 +67,22 @@ const MinhasReceitasRoute = MinhasReceitasRouteImport.update({
   path: '/minhas-receitas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PainelOfertasRoute = PainelOfertasRouteImport.update({
+  id: '/painel-ofertas',
+  path: '/painel-ofertas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransparenciaRoute = TransparenciaRouteImport.update({
   id: '/transparencia',
   path: '/transparencia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedPainelDuvidasRoute =
+  AuthenticatedPainelDuvidasRouteImport.update({
+    id: '/painel-duvidas',
+    path: '/painel-duvidas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ReciboIdRoute = ReciboIdRouteImport.update({
   id: '/recibo/$id',
   path: '/recibo/$id',
@@ -68,35 +92,45 @@ const ReciboIdRoute = ReciboIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/arquitetura': typeof ArquiteturaRoute
+  '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/cotacao': typeof CotacaoRoute
   '/farmacia': typeof FarmaciaRoute
   '/login': typeof LoginRoute
   '/minhas-receitas': typeof MinhasReceitasRoute
+  '/painel-ofertas': typeof PainelOfertasRoute
   '/transparencia': typeof TransparenciaRoute
+  '/painel-duvidas': typeof AuthenticatedPainelDuvidasRoute
   '/recibo/$id': typeof ReciboIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/arquitetura': typeof ArquiteturaRoute
+  '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/cotacao': typeof CotacaoRoute
   '/farmacia': typeof FarmaciaRoute
   '/login': typeof LoginRoute
   '/minhas-receitas': typeof MinhasReceitasRoute
+  '/painel-ofertas': typeof PainelOfertasRoute
   '/transparencia': typeof TransparenciaRoute
+  '/painel-duvidas': typeof AuthenticatedPainelDuvidasRoute
   '/recibo/$id': typeof ReciboIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/arquitetura': typeof ArquiteturaRoute
+  '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/cotacao': typeof CotacaoRoute
   '/farmacia': typeof FarmaciaRoute
   '/login': typeof LoginRoute
   '/minhas-receitas': typeof MinhasReceitasRoute
+  '/painel-ofertas': typeof PainelOfertasRoute
   '/transparencia': typeof TransparenciaRoute
+  '/_authenticated/painel-duvidas': typeof AuthenticatedPainelDuvidasRoute
   '/recibo/$id': typeof ReciboIdRoute
 }
 export interface FileRouteTypes {
@@ -104,45 +138,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/arquitetura'
+    | '/auth'
     | '/checkout'
     | '/cotacao'
     | '/farmacia'
     | '/login'
     | '/minhas-receitas'
+    | '/painel-ofertas'
     | '/transparencia'
+    | '/painel-duvidas'
     | '/recibo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/arquitetura'
+    | '/auth'
     | '/checkout'
     | '/cotacao'
     | '/farmacia'
     | '/login'
     | '/minhas-receitas'
+    | '/painel-ofertas'
     | '/transparencia'
+    | '/painel-duvidas'
     | '/recibo/$id'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/arquitetura'
+    | '/auth'
     | '/checkout'
     | '/cotacao'
     | '/farmacia'
     | '/login'
     | '/minhas-receitas'
+    | '/painel-ofertas'
     | '/transparencia'
+    | '/_authenticated/painel-duvidas'
     | '/recibo/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ArquiteturaRoute: typeof ArquiteturaRoute
+  AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
   CotacaoRoute: typeof CotacaoRoute
   FarmaciaRoute: typeof FarmaciaRoute
   LoginRoute: typeof LoginRoute
   MinhasReceitasRoute: typeof MinhasReceitasRoute
+  PainelOfertasRoute: typeof PainelOfertasRoute
   TransparenciaRoute: typeof TransparenciaRoute
   ReciboIdRoute: typeof ReciboIdRoute
 }
@@ -156,11 +203,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/arquitetura': {
       id: '/arquitetura'
       path: '/arquitetura'
       fullPath: '/arquitetura'
       preLoaderRoute: typeof ArquiteturaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout': {
@@ -198,12 +259,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MinhasReceitasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/painel-ofertas': {
+      id: '/painel-ofertas'
+      path: '/painel-ofertas'
+      fullPath: '/painel-ofertas'
+      preLoaderRoute: typeof PainelOfertasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transparencia': {
       id: '/transparencia'
       path: '/transparencia'
       fullPath: '/transparencia'
       preLoaderRoute: typeof TransparenciaRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/painel-duvidas': {
+      id: '/_authenticated/painel-duvidas'
+      path: '/painel-duvidas'
+      fullPath: '/painel-duvidas'
+      preLoaderRoute: typeof AuthenticatedPainelDuvidasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/recibo/$id': {
       id: '/recibo/$id'
@@ -215,14 +290,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedPainelDuvidasRoute: typeof AuthenticatedPainelDuvidasRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedPainelDuvidasRoute: AuthenticatedPainelDuvidasRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ArquiteturaRoute: ArquiteturaRoute,
+  AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
   CotacaoRoute: CotacaoRoute,
   FarmaciaRoute: FarmaciaRoute,
   LoginRoute: LoginRoute,
   MinhasReceitasRoute: MinhasReceitasRoute,
+  PainelOfertasRoute: PainelOfertasRoute,
   TransparenciaRoute: TransparenciaRoute,
   ReciboIdRoute: ReciboIdRoute,
 }

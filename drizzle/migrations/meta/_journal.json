@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796733315441,
+      "tag": "0000_create_offer_questions_and_roles",
+      "breakpoints": true
+    }
+  ]
 }

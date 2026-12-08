@@ -30,3 +30,10 @@
 - [x] Exibir fórmula original e proposta lado a lado, com explicação por item sempre visível.
 - [x] Permitir vários itens de substituição no lance local e mostrar as explicações na comparação.
 - [x] Verificar escolha até pagamento, substituições, testes e telas de computador e celular.
+
+## Painéis da administradora
+
+- [x] Painel de ofertas: cadastrar, editar e excluir ofertas por farmácia neste aparelho; a comparação usa essas ofertas.
+- [x] Painel de dúvidas: salvar pergunta e resposta sem nome e mostrar só à administradora com login.
+- [ ] Liberar o acesso da administradora (aguarda o e-mail dela).
+- [ ] "Subterra": aguarda explicação da usuária.

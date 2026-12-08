@@ -10,6 +10,7 @@ const navigation = [
   { to: "/cotacao", label: "Comparar receita" },
   { to: "/minhas-receitas", label: "Minhas receitas" },
   { to: "/farmacia", label: "Sou farmácia" },
+  { to: "/painel-ofertas", label: "Painel de ofertas" },
 ] as const;
 
 export function SiteHeader() {
@@ -47,7 +48,7 @@ export function SiteFooter() {
         <div><PaxPriceLogo compact /><p>Comparação independente, critérios abertos e liberdade de escolha.</p></div>
         <div><h2>Compare</h2><Link to="/cotacao"><Scale size={14} />Iniciar cotação</Link><Link to="/minhas-receitas"><FileText size={14} />Cofre opcional</Link></div>
         <div><h2>Parceiros</h2><Link to="/farmacia"><Building2 size={14} />Portal da farmácia</Link><Link to="/transparencia">Transparência e Conformidade</Link></div>
-        <div><h2>Projeto</h2><Link to="/arquitetura" className="admin-link">Admin · Arquitetura</Link><span className="muted">PAXLAB · ponte futura</span></div>
+        <div><h2>Projeto</h2><Link to="/painel-ofertas">Painel de ofertas</Link><Link to="/painel-duvidas">Painel de dúvidas</Link><Link to="/arquitetura" className="admin-link">Admin · Arquitetura</Link><span className="muted">PAXLAB · ponte futura</span></div>
       </div>
       <div className="footer-bottom"><span>© 2026 PAXPrice</span><span>Frontend independente · integração Replit prevista</span></div>
     </footer>

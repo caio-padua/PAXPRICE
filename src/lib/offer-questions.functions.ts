@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { explanationSchema, offerQuestionSchema, OFFER_QUESTION_INSTRUCTIONS, questionContext, type OfferExplanation } from "./offer-questions";
+import { explanationSchema, offerQuestionSchema, OFFER_QUESTION_INSTRUCTIONS, questionContext, savedQuestionRow, type OfferExplanation } from "./offer-questions";
 
 type Result = { ok: true; explicacao: OfferExplanation } | { ok: false; erro: string };
 
@@ -34,7 +34,14 @@ export const explainOfferQuestion = createServerFn({ method: "POST" })
       if (contents.some(item => item.type === "refusal")) return { ok: false, erro: "A IA não pôde responder a essa pergunta. Consulte um farmacêutico." };
       if (response.status !== "completed") return { ok: false, erro: "A explicação não foi concluída. Sua pergunta foi mantida; consulte um farmacêutico." };
       const content = contents.filter(item => item.type === "output_text").map(item => item.text).join("");
-      return { ok: true, explicacao: explanationSchema.parse(JSON.parse(content)) };
+      const explicacao = explanationSchema.parse(JSON.parse(content));
+      try {
+        // Gravação do sistema, após validação e consentimento; a leitura é restrita à administração.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("offer_questions").insert(savedQuestionRow(data, explicacao));
+        if (error) console.error("offer-question-save", { code: error.code });
+      } catch { console.error("offer-question-save", { code: "unavailable" }); }
+      return { ok: true, explicacao };
     } catch (error) {
       if (error instanceof GatewayError) {
         // Correlation only; never log question, composition, raw provider errors or credentials.

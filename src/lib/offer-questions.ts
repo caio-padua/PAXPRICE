@@ -36,6 +36,17 @@ export function anonymousOffers(quotes: Quote[]) {
   }));
 }
 
+/** Registro lido pela administração: só a pergunta, ofertas anônimas e a resposta; nunca nome de farmácia, contato ou arquivo. */
+export function savedQuestionRow(input: OfferQuestion, explicacao: OfferExplanation) {
+  return {
+    pergunta: input.pergunta,
+    ofertas: input.ofertas.map(offer => ({ rotulo: offer.rotulo, preco: offer.preco, frete: offer.frete, prazoDias: offer.prazoDias, composicao: offer.composicao })),
+    resumo: explicacao.resumo,
+    diferencas: explicacao.diferencas,
+    confirmar: explicacao.confirmarComFarmaceutico,
+  };
+}
+
 export function questionContext(input: OfferQuestion) {
   return {
     pergunta: input.pergunta,

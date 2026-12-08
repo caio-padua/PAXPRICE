@@ -31,6 +31,8 @@ function QuotePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [includeSubstitutions, setIncludeSubstitutions] = useState(false);
+  const [registeredCount, setRegisteredCount] = useState(0);
+  useEffect(() => { void api.offers.listar().then(items => setRegisteredCount(items.length)); }, []);
   const resultsRef = useRef<HTMLElement>(null);
   const [scrollRequest, setScrollRequest] = useState(0);
   const unchanged = (offers ?? []).filter(quote => compositionDifferences(demoComposition, quote.composicao).length === 0);
@@ -65,7 +67,7 @@ function QuotePage() {
   function compare() {
     void run(async () => {
       if (!document) return;
-      const next = await api.quotes.demonstrar({ consentAccepted: accepted, quantidade: quantity, ordenarPor: order, incluirSubstituicoes: includeSubstitutions });
+      const next = await api.quotes.demonstrar({ consentAccepted: accepted, quantidade: registeredCount > 0 ? Math.max(1, quantity) : quantity, ordenarPor: order, incluirSubstituicoes: includeSubstitutions });
       setOffers(next);
       setScrollRequest(value => value + 1);
     });
@@ -99,7 +101,7 @@ function QuotePage() {
             <label className="checkbox"><input aria-label="Autorizar comparação" type="checkbox" checked={accepted} disabled={!document} onChange={event => { if (!document) return; setAccepted(event.target.checked); setConsent(api.quotes.autorizar(document.id, event.target.checked)); setOffers(null); }} /><span>Autorizo o uso desta fórmula de exemplo para cotação anônima, sem nome ou CPF. Aceite demonstrativo, sem validade jurídica.</span></label>
             {consent && <p className="consent-record" role="status">Cotação anônima · {consent.versao}<br />Aceite local em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(consent.autorizadoEm))}</p>}
             <div className="form-grid">
-              <label className="field">Quantidade de ofertas<input className="input" aria-label="Quantidade de ofertas" type="number" min={0} step={1} value={quantity} onChange={event => { setQuantity(Number(event.target.value)); setOffers(null); }} /></label>
+              {registeredCount > 0 ? <p className="consent-record field-full" role="status">Usando as {registeredCount} {registeredCount === 1 ? "oferta cadastrada" : "ofertas cadastradas"} no painel de ofertas.</p> : <label className="field">Quantidade de ofertas<input className="input" aria-label="Quantidade de ofertas" type="number" min={0} step={1} value={quantity} onChange={event => { setQuantity(Number(event.target.value)); setOffers(null); }} /></label>}
               <label className="field">Ordenar por<select className="select" aria-label="Ordenar ofertas" value={order} onChange={event => { setOrder(event.target.value === "prazo" ? "prazo" : "preco"); setOffers(null); }}><option value="preco">Menor preço total</option><option value="prazo">Menor prazo</option></select></label>
             </div>
             <label className="checkbox"><input aria-label="Incluir propostas com substituição" type="checkbox" checked={includeSubstitutions} onChange={event => { setIncludeSubstitutions(event.target.checked); setOffers(null); }} /><span>Também quero ver propostas com substituição, separadas da fórmula original.</span></label>

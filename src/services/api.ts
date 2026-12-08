@@ -133,6 +133,14 @@ export interface PharmacyB2BService {
   enviarLance(input: PharmacyBid): Promise<Quote>;
 }
 
+export type RegisteredOfferInput = { id?: string; farmacia: string; preco: number; frete: number; prazoDias: number; substituicoes?: SubstitutionProposal[] };
+export interface OfferCatalogService {
+  listar(): Promise<Quote[]>;
+  salvar(input: RegisteredOfferInput): Promise<Quote>;
+  remover(id: string): Promise<void>;
+  limpar(): Promise<void>;
+}
+
 const CHANGE_EVENT = "paxprice:local-change";
 const demoProfile: CommercialProfile = {
   id: "paxprice-demo",
@@ -217,6 +225,35 @@ let preparedPrescription: Prescription | null = null;
 let preparedConsent: ConsentRecord | null = null;
 let memoryBids: Quote[] = [];
 let memoryOrders: LocalOrder[] = [];
+let memoryCatalog: Quote[] = [];
+type StoredOffer = { id: string; farmacia: string; preco: number; frete: number; prazoDias: number };
+const UNVERIFIED_LICENSE = "Licença não verificada · participante de exemplo";
+
+function validateCommercialTerms(input: { preco: number; frete: number; prazoDias: number }) {
+  if (!Number.isFinite(input.preco) || input.preco <= 0 || !Number.isFinite(input.frete) || input.frete < 0) {
+    throw new Error("Informe preço e frete válidos.");
+  }
+  if (!Number.isSafeInteger(input.prazoDias) || input.prazoDias < 1) throw new Error("Informe um prazo inteiro de ao menos 1 dia.");
+}
+
+function composeWithSubstitutions(replacements: SubstitutionProposal[]): FormulaComposition {
+  const composicao = structuredClone(demoComposition);
+  const usedIndices = new Set<number>();
+  for (const replacement of replacements) {
+    const original = composicao.ingredientes[replacement.indice];
+    if (!Number.isSafeInteger(replacement.indice) || !original || !replacement.nome.trim() || !replacement.dose.trim() || !replacement.motivo.trim()) throw new Error("Informe substância, dose e motivo da substituição.");
+    if (usedIndices.has(replacement.indice)) throw new Error("Cada item original só pode receber uma substituição na mesma proposta.");
+    usedIndices.add(replacement.indice);
+    composicao.ingredientes[replacement.indice] = { nome: replacement.nome.trim(), dose: replacement.dose.trim(), tipo: original.tipo };
+  }
+  return composicao;
+}
+
+/** Ofertas cadastradas no painel: termos comerciais ficam neste aparelho; propostas com substituição ficam só em memória. */
+function registeredOffers(): Quote[] {
+  const stored = read<StoredOffer[]>("offers", []).map(offer => ({ ...offer, alvara: UNVERIFIED_LICENSE, parlab: false, composicao: structuredClone(demoComposition) }));
+  return [...structuredClone(memoryCatalog), ...stored];
+}
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -311,6 +348,12 @@ const quoteTemplates: Quote[] = [
 function generateQuotes(quantidade: number, incluirSubstituicoes = false): Quote[] {
   if (!Number.isSafeInteger(quantidade) || quantidade < 0) {
     throw new Error("A quantidade deve ser um número inteiro não negativo.");
+  }
+  const registered = registeredOffers();
+  if (registered.length > 0) {
+    if (quantidade === 0) return [];
+    const isOriginal = (quote: Quote) => compositionDifferences(demoComposition, quote.composicao).length === 0;
+    return incluirSubstituicoes ? [...registered, ...structuredClone(memoryBids.filter(bid => bid.substituicao))] : registered.filter(isOriginal);
   }
   const originals = Array.from({ length: quantidade }, (_, index) => {
     const base = quoteTemplates[index % quoteTemplates.length];
@@ -419,20 +462,9 @@ const localPharmacy: PharmacyB2BService = {
   async oportunidades() { return structuredClone([b2bOpportunity]); },
   async enviarLance(input) {
     if (input.opportunityId !== b2bOpportunity.id) throw new Error("Oportunidade não localizada.");
-    if (!Number.isFinite(input.preco) || input.preco <= 0 || !Number.isFinite(input.frete) || input.frete < 0) {
-      throw new Error("Informe preço e frete válidos.");
-    }
-    if (!Number.isSafeInteger(input.prazoDias) || input.prazoDias < 1) throw new Error("Informe um prazo inteiro de ao menos 1 dia.");
-    const composicao = structuredClone(demoComposition);
+    validateCommercialTerms(input);
     const replacements = input.substituicoes ?? (input.substituicao ? [input.substituicao] : []);
-    const usedIndices = new Set<number>();
-    for (const replacement of replacements) {
-      const original = composicao.ingredientes[replacement.indice];
-      if (!Number.isSafeInteger(replacement.indice) || !original || !replacement.nome.trim() || !replacement.dose.trim() || !replacement.motivo.trim()) throw new Error("Informe substância, dose e motivo da substituição.");
-      if (usedIndices.has(replacement.indice)) throw new Error("Cada item original só pode receber uma substituição na mesma proposta.");
-      usedIndices.add(replacement.indice);
-      composicao.ingredientes[replacement.indice] = { nome: replacement.nome.trim(), dose: replacement.dose.trim(), tipo: original.tipo };
-    }
+    const composicao = composeWithSubstitutions(replacements);
     const bid: Quote = {
       id: id("lance"),
       farmacia: "Farmácia Parceira Exemplo",
@@ -449,7 +481,35 @@ const localPharmacy: PharmacyB2BService = {
   },
 };
 
+const localOffers: OfferCatalogService = {
+  async listar() { return registeredOffers(); },
+  async salvar(input) {
+    const farmacia = input.farmacia.trim();
+    if (farmacia.length < 2 || farmacia.length > 80) throw new Error("Informe o nome da farmácia (2 a 80 caracteres).");
+    validateCommercialTerms(input);
+    const replacements = input.substituicoes ?? [];
+    const composicao = composeWithSubstitutions(replacements);
+    const offerId = input.id ?? id("oferta");
+    const terms: StoredOffer = { id: offerId, farmacia, preco: input.preco, frete: input.frete, prazoDias: input.prazoDias };
+    const offer: Quote = {
+      ...terms, alvara: UNVERIFIED_LICENSE, parlab: false, composicao,
+      ...(replacements[0] ? { substituicao: structuredClone(replacements[0]), substituicoes: structuredClone(replacements) } : {}),
+    };
+    memoryCatalog = memoryCatalog.filter(item => item.id !== offerId);
+    const others = read<StoredOffer[]>("offers", []).filter(item => item.id !== offerId);
+    if (replacements.length > 0) { memoryCatalog = [offer, ...memoryCatalog]; write("offers", others); }
+    else write("offers", [terms, ...others]);
+    return structuredClone(offer);
+  },
+  async remover(offerId) {
+    memoryCatalog = memoryCatalog.filter(item => item.id !== offerId);
+    write("offers", read<StoredOffer[]>("offers", []).filter(item => item.id !== offerId));
+  },
+  async limpar() { memoryCatalog = []; write("offers", []); },
+};
+
 export const api = {
+  offers: localOffers,
   auth: localAuth,
   vault: localVault,
   quotes: localQuotes,
@@ -464,6 +524,7 @@ export function resetDemoServices() {
   memoryConsents = [];
   memoryBids = [];
   memoryOrders = [];
+  memoryCatalog = [];
   selectedQuote = null;
   preparedPrescription = null;
   preparedConsent = null;

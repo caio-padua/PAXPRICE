@@ -44,3 +44,18 @@ describe("Dúvidas sobre ofertas com IA", () => {
     expect(explanationSchema.safeParse({ resumo: "Resumo", diferencas: [], confirmarComFarmaceutico: ["Confirmar composição e compatibilidade do excipiente."] }).success).toBe(true);
   });
 });
+describe("Registro da dúvida para a administração", () => {
+  it("guarda pergunta, ofertas anônimas e resposta, sem nome de farmácia", async () => {
+    const { savedQuestionRow, anonymousOffers } = await import("@/lib/offer-questions");
+    const { demoComposition } = await import("@/services/api");
+    const quote = { id: "q1", farmacia: "Farmácia Secreta", preco: 60, frete: 10, prazoDias: 2, alvara: "x", parlab: false, composicao: demoComposition };
+    const row = savedQuestionRow(
+      { pergunta: "O que muda?", consentimentoIA: true, referencia: demoComposition, ofertas: anonymousOffers([quote, { ...quote, id: "q2" }]) },
+      { resumo: "Resumo", diferencas: ["d"], confirmarComFarmaceutico: ["c"] },
+    );
+    expect(row.pergunta).toBe("O que muda?");
+    expect(row.ofertas.map(offer => offer.rotulo)).toEqual(["Oferta 1", "Oferta 2"]);
+    expect(row.confirmar).toEqual(["c"]);
+    expect(JSON.stringify(row)).not.toContain("Farmácia Secreta");
+  });
+});
